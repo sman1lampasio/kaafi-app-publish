@@ -1,0 +1,247 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Helpers
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'hamdani.sma3@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'description', 'icon', 'order', 'status', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.keys().hasOnly(['name', 'slug', 'description', 'icon', 'order', 'status', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 60 && data.slug.matches('^[a-z0-9-]+$') &&
+        data.description is string && data.description.size() <= 180 &&
+        data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 40 && data.icon.matches('^[a-zA-Z0-9-]+$') &&
+        (data.order is int || data.order is float) && data.order >= 0 && data.order <= 999 &&
+        data.status is string && data.status in ['active', 'hidden'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidApp(data) {
+      return data.keys().hasAll(['title', 'description', 'url', 'categoryId', 'icon', 'accentColor', 'imageUrl', 'featured', 'status', 'order', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.keys().hasOnly(['title', 'description', 'url', 'categoryId', 'icon', 'accentColor', 'imageUrl', 'featured', 'status', 'order', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.description is string && data.description.size() <= 240 &&
+        data.url is string && data.url.size() >= 1 && data.url.size() <= 500 && data.url.matches('^https?://.+') &&
+        data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 && data.categoryId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 40 && data.icon.matches('^[a-zA-Z0-9-]+$') &&
+        data.accentColor is string && data.accentColor in ['blue', 'emerald', 'amber', 'rose', 'slate', 'cyan', 'indigo', 'teal'] &&
+        data.imageUrl is string && data.imageUrl.size() <= 500 && (data.imageUrl == '' || data.imageUrl.matches('^https?://.+')) &&
+        data.featured is bool &&
+        data.status is string && data.status in ['active', 'archived'] &&
+        (data.order is int || data.order is float) && data.order >= 0 && data.order <= 9999 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidPortalSettings(data) {
+      return data.keys().hasAll(['siteTitle', 'siteTagline', 'footerText', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['siteTitle', 'siteTagline', 'footerText', 'updatedAt', 'updatedBy']) &&
+        data.siteTitle is string && data.siteTitle.size() >= 1 && data.siteTitle.size() <= 50 &&
+        data.siteTagline is string && data.siteTagline.size() <= 180 &&
+        data.footerText is string && data.footerText.size() <= 140 &&
+        data.updatedAt is timestamp &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'displayName', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'addedBy', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 && data.email.matches('^.+@.+\\..+$') &&
+        data.displayName is string && data.displayName.size() <= 100 &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppCredential(data) {
+      return data.keys().hasAll(['appId', 'label', 'username', 'password', 'notes', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.keys().hasOnly(['appId', 'label', 'username', 'password', 'notes', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.appId is string && data.appId.size() <= 128 && (data.appId == '' || data.appId.matches('^[a-zA-Z0-9_\\-]+$')) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+        data.username is string && data.username.size() <= 160 &&
+        data.password is string && data.password.size() >= 1 && data.password.size() <= 240 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    // ---------------------------------------------------------
+    // Collections
+    // ---------------------------------------------------------
+
+    // Categories: public can read active categories, admins can read all and write
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().status == 'active' || isAdmin());
+      allow list: if resource.data.status == 'active' || isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'icon', 'order', 'status', 'updatedAt']) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isAdmin();
+    }
+
+    // Apps: public can only read active apps, admins can read all and write
+    match /apps/{appId} {
+      allow get: if isValidId(appId) && (existing().status == 'active' || isAdmin());
+      allow list: if resource.data.status == 'active' || isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(appId) &&
+        isValidApp(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+
+      allow update: if isSignedIn() &&
+        isValidId(appId) &&
+        isValidApp(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'url', 'categoryId', 'icon', 'accentColor', 'imageUrl', 'featured', 'status', 'order', 'updatedAt'
+        ]) &&
+        isAdmin() &&
+        existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+
+      allow delete: if isSignedIn() &&
+        isValidId(appId) &&
+        isAdmin();
+    }
+
+    // Settings: only doc 'portal' is publicly readable, admin writable
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'portal';
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidId(settingId) &&
+        settingId == 'portal' &&
+        isValidPortalSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(settingId) &&
+        settingId == 'portal' &&
+        isValidPortalSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['siteTitle', 'siteTagline', 'footerText', 'updatedAt', 'updatedBy']) &&
+        isAdmin();
+
+      allow delete: if false;
+    }
+
+    // Admins: PII isolated (email), readable by self or admins, writable by admins
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(uid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+        isValidId(uid) &&
+        isAdmin() &&
+        uid != request.auth.uid;
+    }
+
+    // AppCredentials: strictly admin-only isolated storage for application access notes
+    match /appCredentials/{credentialId} {
+      allow get: if isValidId(credentialId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(credentialId) &&
+        isValidAppCredential(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        (incoming().appId == '' || existsAfter(/databases/$(database)/documents/apps/$(incoming().appId)));
+
+      allow update: if isSignedIn() &&
+        isValidId(credentialId) &&
+        isValidAppCredential(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['appId', 'label', 'username', 'password', 'notes', 'updatedAt']) &&
+        isAdmin() &&
+        (incoming().appId == '' || existsAfter(/databases/$(database)/documents/apps/$(incoming().appId)));
+
+      allow delete: if isSignedIn() &&
+        isValidId(credentialId) &&
+        isAdmin();
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "LokaApp",
+  "description": "Direktori tautan aplikasi terstruktur dengan kategori jelas, pencarian cepat, mode gelap dan terang, serta sistem admin untuk mengelola daftar aplikasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

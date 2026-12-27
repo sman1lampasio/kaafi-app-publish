@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Kategori pengelompokan tautan aplikasi pada direktori.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Nama tampilan kategori."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "Identifier ramah URL untuk kategori."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Deskripsi singkat cakupan aplikasi dalam kategori."
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9-]+$",
+          "description": "Nama ikon Lucide untuk kategori."
+        },
+        "order": {
+          "type": "number",
+          "description": "Urutan prioritas tampilan kategori (0 sampai 999)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "hidden"],
+          "description": "Status visibilitas kategori di direktori publik."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen di server."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dokumen di server."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID admin pembuat kategori."
+        }
+      },
+      "required": ["name", "slug", "description", "icon", "order", "status", "createdAt", "updatedAt", "createdBy"]
+    },
+    "AppItem": {
+      "title": "AppItem",
+      "description": "Entri tautan aplikasi yang ditampilkan di direktori publik dan dikelola oleh admin.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Nama aplikasi."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Ringkasan fungsi aplikasi."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^https?://.+",
+          "description": "Alamat URL tujuan aplikasi (HTTP/HTTPS)."
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Referensi ID dokumen kategori."
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9-]+$",
+          "description": "Nama ikon Lucide cadangan/utama."
+        },
+        "accentColor": {
+          "type": "string",
+          "enum": ["blue", "emerald", "amber", "rose", "slate", "cyan", "indigo", "teal"],
+          "description": "Tema warna aksen kotak ikon."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https?://.+",
+          "description": "URL opsional ikon atau logo aplikasi (kosongkan jika tidak memakai gambar)."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Menandai aplikasi sebagai unggulan."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"],
+          "description": "Status visibilitas aplikasi di direktori publik."
+        },
+        "order": {
+          "type": "number",
+          "description": "Urutan prioritas tampilan aplikasi (0 sampai 9999)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen di server."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dokumen di server."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID admin pembuat entri."
+        }
+      },
+      "required": ["title", "description", "url", "categoryId", "icon", "accentColor", "imageUrl", "featured", "status", "order", "createdAt", "updatedAt", "createdBy"]
+    },
+    "PortalSettings": {
+      "title": "PortalSettings",
+      "description": "Konfigurasi judul dan teks portal direktori publik.",
+      "type": "object",
+      "properties": {
+        "siteTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Nama utama portal aplikasi."
+        },
+        "siteTagline": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Deskripsi singkat portal di halaman utama."
+        },
+        "footerText": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Teks footer portal."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan pengaturan di server."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID admin pengubah pengaturan."
+        }
+      },
+      "required": ["siteTitle", "siteTagline", "footerText", "updatedAt", "updatedBy"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Daftar administrator tambahan yang diizinkan mengelola direktori (data email terisolasi dari publik).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Email admin terdaftar."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Nama tampilan admin."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID admin yang menambahkan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu penambahan admin di server."
+        }
+      },
+      "required": ["email", "displayName", "addedBy", "createdAt"]
+    },
+    "AppCredential": {
+      "title": "AppCredential",
+      "description": "Informasi akun dan password aplikasi yang disimpan terisolasi khusus untuk administrator.",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "ID aplikasi terkait (opsional, kosongkan untuk entri umum)."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Nama aplikasi atau layanan."
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Username, email, atau ID masuk."
+        },
+        "password": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Password atau kode akses aplikasi."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Catatan tambahan terkait penggunaan atau akses akun."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen di server."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dokumen di server."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID admin pembuat entri."
+        }
+      },
+      "required": ["appId", "label", "username", "password", "notes", "createdAt", "updatedAt", "createdBy"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Kategori publik direktori aplikasi. Baca terbuka untuk publik, tulis khusus admin."
+    },
+    "/apps/{appId}": {
+      "schema": { "$ref": "#/entities/AppItem" },
+      "description": "Tautan aplikasi direktori. Publik hanya dapat membaca aplikasi berstatus active; admin dapat membaca dan mengelola semua."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PortalSettings" },
+      "description": "Dokumen konfigurasi portal (dokumen portal). Baca publik, tulis khusus admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Daftar admin terdaftar (PII email terisolasi, hanya dapat dibaca pemilik UID atau admin lain)."
+    },
+    "/appCredentials/{credentialId}": {
+      "schema": { "$ref": "#/entities/AppCredential" },
+      "description": "Informasi password dan akses aplikasi terisolasi penuh; hanya dapat dibaca dan dikelola oleh admin."
+    }
+  }
+}
